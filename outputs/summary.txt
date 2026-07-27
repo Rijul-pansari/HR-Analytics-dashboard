@@ -1,0 +1,52 @@
+## EDA & Baseline Model Summary
+
+Overall Attrition Rate: 16.1%
+Average Monthly Income: $6,503
+Employees flagged High Risk (model prob >= 0.5): 523 of 1470 (35.6%)
+
+Attrition Rate by Department:
+Department
+Human Resources           19.0
+Research & Development    13.8
+Sales                     20.6
+
+Average Monthly Income by Department:
+Department
+Human Resources           6655.0
+Research & Development    6281.0
+Sales                     6959.0
+
+Logistic Regression risk model — train acc: 0.720, test acc: 0.724
+Top risk drivers (|coefficient|, standardized):
+OverTime_Flag              0.642
+TotalWorkingYears         -0.476
+YearsSinceLastPromotion    0.409
+EnvironmentSatisfaction   -0.399
+NumCompaniesWorked         0.398
+Age                       -0.385
+JobSatisfaction           -0.338
+YearsAtCompany            -0.253
+DistanceFromHome           0.236
+WorkLifeBalance           -0.202
+MonthlyIncome             -0.149
+
+## Advanced Model (XGBoost) Summary
+
+Test ROC-AUC: 0.7980
+Test PR-AUC (average precision): 0.5278
+
+Classification report (threshold = 0.5):
+              precision    recall  f1-score   support
+
+      Stayed       0.88      0.95      0.91       247
+        Left       0.55      0.34      0.42        47
+
+    accuracy                           0.85       294
+   macro avg       0.72      0.64      0.67       294
+weighted avg       0.83      0.85      0.84       294
+
+Confusion matrix [[TN, FP], [FN, TP]]:
+[[234  13]
+ [ 31  16]]
+
+For comparison, baseline logistic regression (script 01) test accuracy was 0.724 with a plain 0.5 threshold and only 11 numeric features — this model uses the full feature set, tuned hyperparameters, and is evaluated on ranking quality (ROC-AUC) rather than accuracy, which is the right metric for a 16%-positive imbalanced target.

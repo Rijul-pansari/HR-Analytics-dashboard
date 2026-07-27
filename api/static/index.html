@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Attrition Risk Scoring — HR People Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B1F23;
+    --paper:#F6F5F2;
+    --panel:#FFFFFF;
+    --line:#DEDBD4;
+    --accent:#2E5E5A;
+    --accent-soft:#E4EEEC;
+    --risk-high:#B3432B;
+    --risk-high-bg:#FBEAE5;
+    --risk-med:#B4791F;
+    --risk-med-bg:#FBF1E1;
+    --risk-low:#2E6B4F;
+    --risk-low-bg:#E7F1EA;
+    --muted:#6B6A65;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  header{
+    padding:28px 40px 20px;
+    border-bottom:1px solid var(--line);
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  header .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--accent);
+  }
+  header h1{
+    margin:2px 0 0;
+    font-size:22px;
+    font-weight:600;
+  }
+  header .meta{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--muted);
+  }
+  .layout{
+    display:grid;
+    grid-template-columns:1.15fr 0.85fr;
+    gap:1px;
+    background:var(--line);
+    max-width:1180px;
+    margin:24px auto;
+    border:1px solid var(--line);
+  }
+  @media (max-width: 860px){ .layout{ grid-template-columns:1fr; } }
+
+  .panel{ background:var(--panel); padding:28px 32px; }
+  .panel h2{
+    font-size:13px;
+    font-family:'IBM Plex Mono', monospace;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin:0 0 18px;
+    padding-bottom:10px;
+    border-bottom:1px solid var(--line);
+  }
+
+  .grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px 16px; }
+  .field{ display:flex; flex-direction:column; gap:4px; }
+  .field.span2{ grid-column:1 / -1; }
+  label{ font-size:12px; color:var(--muted); }
+  input, select{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    padding:8px 9px;
+    border:1px solid var(--line);
+    background:#fff;
+    color:var(--ink);
+    border-radius:3px;
+  }
+  input:focus, select:focus{ outline:2px solid var(--accent); outline-offset:1px; }
+
+  .actions{ margin-top:22px; display:flex; align-items:center; gap:14px; }
+  button{
+    font-family:'IBM Plex Sans', sans-serif;
+    font-weight:600;
+    font-size:14px;
+    padding:11px 22px;
+    background:var(--accent);
+    color:#fff;
+    border:none;
+    border-radius:3px;
+    cursor:pointer;
+  }
+  button:hover{ background:#264d49; }
+  button:disabled{ background:#a9b6b4; cursor:default; }
+  .hint{ font-size:12px; color:var(--muted); }
+
+  /* Result panel */
+  .empty-state{
+    color:var(--muted);
+    font-size:13px;
+    line-height:1.6;
+    padding:20px 0;
+  }
+  .score-row{ display:flex; align-items:center; gap:20px; margin-bottom:22px; }
+  .gauge{
+    width:96px; height:96px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    background: conic-gradient(var(--gauge-color, var(--accent)) calc(var(--pct, 0) * 1%), #EAE8E2 0);
+    flex-shrink:0;
+  }
+  .gauge::before{
+    content:"";
+    width:70px; height:70px; border-radius:50%;
+    background:var(--panel);
+    position:absolute;
+  }
+  .gauge-inner{
+    position:relative;
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+    font-size:17px;
+  }
+  .score-meta .tier{
+    display:inline-block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    font-weight:600;
+    letter-spacing:0.04em;
+    padding:3px 9px;
+    border-radius:3px;
+    text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  .tier-High{ color:var(--risk-high); background:var(--risk-high-bg); }
+  .tier-Medium{ color:var(--risk-med); background:var(--risk-med-bg); }
+  .tier-Low{ color:var(--risk-low); background:var(--risk-low-bg); }
+  .score-meta .score-label{ font-size:12px; color:var(--muted); }
+
+  .factor-group h3{
+    font-size:11px; text-transform:uppercase; letter-spacing:0.05em;
+    color:var(--muted); margin:18px 0 8px;
+  }
+  .factor{
+    display:flex; align-items:center; gap:10px;
+    font-size:13px; padding:6px 0;
+    border-bottom:1px dashed var(--line);
+  }
+  .factor .bar-track{ flex:1; height:6px; background:#EEEBE4; border-radius:3px; overflow:hidden; }
+  .factor .bar-fill{ height:100%; border-radius:3px; }
+  .factor.risk .bar-fill{ background:var(--risk-high); }
+  .factor.protect .bar-fill{ background:var(--risk-low); }
+  .factor .fname{ width:170px; flex-shrink:0; color:var(--ink); }
+  .factor .fval{ font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--muted); width:52px; text-align:right; }
+
+  footer{
+    max-width:1180px; margin:0 auto 40px; padding:0 32px;
+    font-size:12px; color:var(--muted);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="eyebrow">People Analytics · Internal Tool</div>
+    <h1>Attrition Risk Scoring</h1>
+  </div>
+  <div class="meta">model: xgboost · gradient-boosted trees · explained via SHAP</div>
+</header>
+
+<div class="layout">
+  <section class="panel">
+    <h2>Employee Profile</h2>
+    <form id="risk-form">
+      <div class="grid">
+        <div class="field"><label for="Age">Age</label><input type="number" id="Age" value="34" required></div>
+        <div class="field"><label for="Department">Department</label>
+          <select id="Department">
+            <option>Research & Development</option>
+            <option>Sales</option>
+            <option>Human Resources</option>
+          </select>
+        </div>
+        <div class="field"><label for="JobRole">Job Role</label>
+          <select id="JobRole">
+            <option>Laboratory Technician</option>
+            <option>Research Scientist</option>
+            <option>Sales Executive</option>
+            <option>Sales Representative</option>
+            <option>Manufacturing Director</option>
+            <option>Healthcare Representative</option>
+            <option>Manager</option>
+            <option>Human Resources</option>
+            <option>Research Director</option>
+          </select>
+        </div>
+        <div class="field"><label for="MonthlyIncome">Monthly Income</label><input type="number" id="MonthlyIncome" value="5500" required></div>
+        <div class="field"><label for="TotalWorkingYears">Total Working Years</label><input type="number" id="TotalWorkingYears" value="8" required></div>
+        <div class="field"><label for="YearsAtCompany">Years At Company</label><input type="number" id="YearsAtCompany" value="5" required></div>
+        <div class="field"><label for="YearsInCurrentRole">Years In Current Role</label><input type="number" id="YearsInCurrentRole" value="3" required></div>
+        <div class="field"><label for="YearsSinceLastPromotion">Years Since Last Promotion</label><input type="number" id="YearsSinceLastPromotion" value="1" required></div>
+        <div class="field"><label for="YearsWithCurrManager">Years With Curr Manager</label><input type="number" id="YearsWithCurrManager" value="3" required></div>
+        <div class="field"><label for="DistanceFromHome">Distance From Home (mi)</label><input type="number" id="DistanceFromHome" value="5" required></div>
+        <div class="field"><label for="NumCompaniesWorked">Num Companies Worked</label><input type="number" id="NumCompaniesWorked" value="2" required></div>
+        <div class="field"><label for="OverTime_Flag">Works Overtime</label>
+          <select id="OverTime_Flag"><option value="0">No</option><option value="1">Yes</option></select>
+        </div>
+        <div class="field"><label for="BusinessTravel">Business Travel</label>
+          <select id="BusinessTravel">
+            <option>Travel_Rarely</option><option>Travel_Frequently</option><option>Non-Travel</option>
+          </select>
+        </div>
+        <div class="field"><label for="JobSatisfaction">Job Satisfaction (1–4)</label><input type="number" id="JobSatisfaction" min="1" max="4" value="3" required></div>
+        <div class="field"><label for="EnvironmentSatisfaction">Environment Satisfaction (1–4)</label><input type="number" id="EnvironmentSatisfaction" min="1" max="4" value="3" required></div>
+        <div class="field"><label for="WorkLifeBalance">Work-Life Balance (1–4)</label><input type="number" id="WorkLifeBalance" min="1" max="4" value="3" required></div>
+        <div class="field"><label for="JobInvolvement">Job Involvement (1–4)</label><input type="number" id="JobInvolvement" min="1" max="4" value="3" required></div>
+        <div class="field"><label for="RelationshipSatisfaction">Relationship Satisfaction (1–4)</label><input type="number" id="RelationshipSatisfaction" min="1" max="4" value="3" required></div>
+        <div class="field"><label for="PerformanceRating">Performance Rating (1–4)</label><input type="number" id="PerformanceRating" min="1" max="4" value="3" required></div>
+        <div class="field"><label for="PercentSalaryHike">Percent Salary Hike</label><input type="number" id="PercentSalaryHike" value="13" required></div>
+        <div class="field"><label for="StockOptionLevel">Stock Option Level (0–3)</label><input type="number" id="StockOptionLevel" min="0" max="3" value="1" required></div>
+        <div class="field"><label for="TrainingTimesLastYear">Training Times Last Year</label><input type="number" id="TrainingTimesLastYear" value="2" required></div>
+        <div class="field"><label for="Education">Education (1–5)</label><input type="number" id="Education" min="1" max="5" value="3" required></div>
+        <div class="field"><label for="EducationField">Education Field</label>
+          <select id="EducationField">
+            <option>Life Sciences</option><option>Medical</option><option>Marketing</option>
+            <option>Technical Degree</option><option>Human Resources</option><option>Other</option>
+          </select>
+        </div>
+        <div class="field"><label for="Gender">Gender</label><select id="Gender"><option>Female</option><option>Male</option></select></div>
+        <div class="field"><label for="MaritalStatus">Marital Status</label>
+          <select id="MaritalStatus"><option>Single</option><option>Married</option><option>Divorced</option></select>
+        </div>
+        <div class="field"><label for="JobLevel">Job Level (1–5)</label><input type="number" id="JobLevel" min="1" max="5" value="2" required></div>
+        <div class="field"><label for="DailyRate">Daily Rate</label><input type="number" id="DailyRate" value="800" required></div>
+        <div class="field"><label for="HourlyRate">Hourly Rate</label><input type="number" id="HourlyRate" value="65" required></div>
+        <div class="field"><label for="MonthlyRate">Monthly Rate</label><input type="number" id="MonthlyRate" value="15000" required></div>
+      </div>
+      <div class="actions">
+        <button type="submit" id="submit-btn">Score employee</button>
+        <span class="hint" id="status-hint">POST /predict</span>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Result</h2>
+    <div id="result-empty" class="empty-state">
+      Enter an employee profile on the left and submit to see the model's attrition
+      risk score and the factors driving it.
+    </div>
+    <div id="result-body" style="display:none;">
+      <div class="score-row">
+        <div class="gauge" id="gauge">
+          <div class="gauge-inner" id="gauge-value">—</div>
+        </div>
+        <div class="score-meta">
+          <div class="tier" id="tier-badge">—</div>
+          <div class="score-label">estimated probability of attrition</div>
+        </div>
+      </div>
+      <div class="factor-group">
+        <h3>Factors increasing risk</h3>
+        <div id="risk-factors"></div>
+      </div>
+      <div class="factor-group">
+        <h3>Factors decreasing risk</h3>
+        <div id="protective-factors"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  Manual test client for the HR Attrition Risk Scoring API — built on the IBM HR Analytics
+  dataset. Full interactive API docs at <a href="/docs">/docs</a>.
+</footer>
+
+<script>
+const NUMERIC_IDS = [
+  "Age","DailyRate","DistanceFromHome","Education","EnvironmentSatisfaction","HourlyRate",
+  "JobInvolvement","JobLevel","JobSatisfaction","MonthlyIncome","MonthlyRate",
+  "NumCompaniesWorked","PercentSalaryHike","PerformanceRating","RelationshipSatisfaction",
+  "StockOptionLevel","TotalWorkingYears","TrainingTimesLastYear","WorkLifeBalance",
+  "YearsAtCompany","YearsInCurrentRole","YearsSinceLastPromotion","YearsWithCurrManager",
+  "OverTime_Flag"
+];
+const CATEGORICAL_IDS = ["BusinessTravel","Department","EducationField","Gender","JobRole","MaritalStatus"];
+
+const form = document.getElementById("risk-form");
+const btn = document.getElementById("submit-btn");
+const hint = document.getElementById("status-hint");
+
+function maxAbs(list){ return Math.max(...list.map(f => Math.abs(f.impact)), 0.0001); }
+
+function renderFactors(container, factors, cls){
+  const scale = maxAbs(factors);
+  container.innerHTML = factors.length
+    ? factors.map(f => `
+        <div class="factor ${cls}">
+          <span class="fname">${f.feature}</span>
+          <span class="bar-track"><span class="bar-fill" style="width:${(Math.abs(f.impact)/scale*100).toFixed(0)}%"></span></span>
+          <span class="fval">${f.impact.toFixed(3)}</span>
+        </div>`).join("")
+    : `<div class="hint">none identified</div>`;
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  btn.disabled = true; hint.textContent = "scoring…";
+
+  const payload = {};
+  NUMERIC_IDS.forEach(id => payload[id] = Number(document.getElementById(id).value));
+  CATEGORICAL_IDS.forEach(id => payload[id] = document.getElementById(id).value);
+
+  try {
+    const res = await fetch("/predict", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const data = await res.json();
+
+    document.getElementById("result-empty").style.display = "none";
+    document.getElementById("result-body").style.display = "block";
+
+    const pct = Math.round(data.attrition_risk_score * 100);
+    const gauge = document.getElementById("gauge");
+    const colorVar = data.risk_tier === "High" ? "var(--risk-high)"
+                    : data.risk_tier === "Medium" ? "var(--risk-med)" : "var(--risk-low)";
+    gauge.style.setProperty("--pct", pct);
+    gauge.style.setProperty("--gauge-color", colorVar);
+    document.getElementById("gauge-value").textContent = pct + "%";
+
+    const badge = document.getElementById("tier-badge");
+    badge.textContent = data.risk_tier + " risk";
+    badge.className = "tier tier-" + data.risk_tier;
+
+    renderFactors(document.getElementById("risk-factors"), data.top_risk_factors, "risk");
+    renderFactors(document.getElementById("protective-factors"), data.top_protective_factors, "protect");
+
+    hint.textContent = "POST /predict — 200 OK";
+  } catch (err) {
+    hint.textContent = "request failed — is the API running?";
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+
+</body>
+</html>

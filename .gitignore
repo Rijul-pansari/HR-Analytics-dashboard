@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+venv/
+.venv/
+
+# OS
+.DS_Store
+
+# Editors
+.vscode/
+.idea/
+
+# Generated model artifact is committed on purpose — the API needs it to run
+# without requiring a full re-train, so it is NOT listed here.

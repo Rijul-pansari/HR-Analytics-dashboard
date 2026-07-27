@@ -1,0 +1,12 @@
+# Analysis (scripts/) + API (api/) — one file, one environment for the whole project
+pandas
+numpy
+matplotlib
+seaborn
+scikit-learn
+xgboost
+shap
+joblib
+fastapi
+uvicorn[standard]
+pydantic
